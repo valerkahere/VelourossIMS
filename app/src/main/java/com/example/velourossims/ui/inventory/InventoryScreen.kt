@@ -45,7 +45,6 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
@@ -125,9 +124,11 @@ internal fun InventoryScreen(
                         .then(if (landscape) Modifier else Modifier.fillMaxWidth())
                         .heightIn(min = 48.dp),
                 ) {
-                    if (!landscape && pieces.isNotEmpty()) {
-                        Text("+", Modifier.padding(end = 8.dp).clearAndSetSemantics { })
-                    }
+                    Icon(
+                        painter = painterResource(R.drawable.ic_add),
+                        contentDescription = null,
+                        modifier = Modifier.padding(end = 8.dp),
+                    )
                     Text(
                         text = stringResource(R.string.inventory_add),
                         fontWeight = FontWeight.Bold,
