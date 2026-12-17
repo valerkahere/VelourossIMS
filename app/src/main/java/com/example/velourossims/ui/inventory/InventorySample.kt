@@ -12,11 +12,31 @@ import androidx.compose.ui.platform.LocalContext
 import com.example.velourossims.R
 import kotlinx.coroutines.launch
 
+// Titles and images come from the Velouross website's frontend/src/data/gallery.json.
+// Stock and creation order are demo values. The Pearl Earring exercises the no-photo state.
 private val samplePieces = listOf(
-    InventoryPiece(1, "Onyx Crescent", 2, 4, R.drawable.sample_onyx),
-    InventoryPiece(2, "Pearl Studs", 0, 3),
-    InventoryPiece(3, "Sea Glass Heart", 1, 2, R.drawable.sample_sea_glass),
-    InventoryPiece(4, "Silver Loop Ring", 3, 1),
+    InventoryPiece(
+        id = 0,
+        name = "Jadeite Pearl Necklace",
+        stock = 2,
+        createdAt = 4,
+        photo = R.drawable.sample_jadeite_pearl,
+    ),
+    InventoryPiece(id = 2, name = "Pearl Earring", stock = 0, createdAt = 3),
+    InventoryPiece(
+        id = 6,
+        name = "Lapis Lazuli Necklace",
+        stock = 1,
+        createdAt = 2,
+        photo = R.drawable.sample_lapis_lazuli,
+    ),
+    InventoryPiece(
+        id = 8,
+        name = "Moonstone Bracelet",
+        stock = 3,
+        createdAt = 1,
+        photo = R.drawable.sample_moonstone_bracelet,
+    ),
 )
 
 @Composable

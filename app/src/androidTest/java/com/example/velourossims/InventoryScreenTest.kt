@@ -29,7 +29,7 @@ class InventoryScreenTest {
     @get:Rule val compose = createComposeRule()
 
     private val context = InstrumentationRegistry.getInstrumentation().targetContext
-    private val pictured = InventoryPiece(1, "Pendant", 2, 20, R.drawable.sample_onyx)
+    private val pictured = InventoryPiece(1, "Pendant", 2, 20, R.drawable.sample_lapis_lazuli)
     private val withoutPhoto = InventoryPiece(2, "Earrings", 0, 10)
 
     @Test
