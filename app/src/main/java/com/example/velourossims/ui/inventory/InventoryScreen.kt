@@ -26,6 +26,7 @@ import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.FilledTonalButton
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedCard
 import androidx.compose.material3.Scaffold
@@ -51,7 +52,6 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import com.example.velourossims.R
 import com.example.velourossims.ui.theme.BrandTagline
 import com.example.velourossims.ui.theme.PhotoPlaceholderBackground
@@ -213,7 +213,11 @@ private fun SortMenu(sort: InventorySort, onSortChange: (InventorySort) -> Unit,
         FilledTonalButton(onClick = { expanded = true }) {
             Text(stringResource(R.string.inventory_sort))
             if (showIndicator) {
-                Text("▾", Modifier.padding(start = 8.dp).clearAndSetSemantics { }, fontSize = 10.sp)
+                Icon(
+                    painter = painterResource(R.drawable.ic_keyboard_arrow_down),
+                    contentDescription = null,
+                    modifier = Modifier.padding(start = 4.dp),
+                )
             }
         }
         DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
