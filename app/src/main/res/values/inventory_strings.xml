@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="inventory_wordmark">VELOUROSS</string>
+    <string name="inventory_tagline">As unique as the Earth that made it.</string>
+    <string name="inventory_title">Inventory</string>
+    <string name="inventory_materials">Materials</string>
+    <string name="inventory_sort">Sort</string>
+    <string name="inventory_newest">Newest first</string>
+    <string name="inventory_oldest">Oldest first</string>
+    <string name="inventory_name">Name A–Z</string>
+    <string name="inventory_add">Add Jewellery</string>
+    <string name="inventory_empty">No jewellery yet</string>
+    <string name="inventory_stock">%1$d in stock</string>
+    <string name="inventory_no_photo">No photo</string>
+    <string name="inventory_sample_message">This screen is an Inventory sample.</string>
+</resources>
