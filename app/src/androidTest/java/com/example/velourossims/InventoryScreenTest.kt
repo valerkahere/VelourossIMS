@@ -5,6 +5,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.junit4.createComposeRule
@@ -12,6 +13,8 @@ import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performSemanticsAction
+import androidx.compose.ui.text.TextLayoutResult
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import com.example.velourossims.ui.inventory.InventoryPiece
@@ -45,6 +48,27 @@ class InventoryScreenTest {
         // Grid rounding can distribute one physical pixel across adjacent cells.
         assertEquals((image.right - image.left).value, (placeholder.right - placeholder.left).value, 1f)
         assertEquals((image.bottom - image.top).value, (placeholder.bottom - placeholder.top).value, 1f)
+    }
+
+    @Test
+    fun longMaterialsStayOnOneEllipsizedLineAboveStock() {
+        val piece = withoutPhoto.copy(materials = List(20) { "Material ${it + 1}" })
+        showScreen(listOf(piece))
+
+        val materials = compose.onNodeWithText(piece.materials.joinToString(", "), useUnmergedTree = true)
+        val layouts = mutableListOf<TextLayoutResult>()
+        materials.performSemanticsAction(SemanticsActions.GetTextLayoutResult) { action ->
+            assertTrue(action(layouts))
+        }
+        assertEquals(1, layouts.single().lineCount)
+        assertTrue(layouts.single().isLineEllipsized(0))
+
+        val stock = compose.onNodeWithText(
+            context.getString(R.string.inventory_stock, piece.stock),
+            useUnmergedTree = true,
+        )
+        stock.assertIsDisplayed()
+        assertTrue(materials.getUnclippedBoundsInRoot().bottom <= stock.getUnclippedBoundsInRoot().top)
     }
 
     @Test

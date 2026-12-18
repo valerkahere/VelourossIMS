@@ -10,7 +10,7 @@
     <string name="inventory_name">Name A–Z</string>
     <string name="inventory_add">Add Jewellery</string>
     <string name="inventory_empty">No jewellery yet</string>
-    <string name="inventory_stock">%1$d in stock</string>
+    <string name="inventory_stock">In stock: %1$d</string>
     <string name="inventory_no_photo">No photo</string>
     <string name="inventory_sample_message">This screen is an Inventory sample.</string>
 </resources>

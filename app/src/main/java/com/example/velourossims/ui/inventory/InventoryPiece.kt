@@ -10,6 +10,8 @@ internal data class InventoryPiece(
     val stock: Int,
     val createdAt: Long,
     @param:DrawableRes val photo: Int? = null,
+    val materials: List<String> = emptyList(),
+    val photoPath: String? = null,
 )
 
 internal enum class InventorySort(@param:StringRes val label: Int) {

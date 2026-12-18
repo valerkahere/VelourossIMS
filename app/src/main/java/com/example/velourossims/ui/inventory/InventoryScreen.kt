@@ -50,6 +50,7 @@ import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.example.velourossims.R
 import com.example.velourossims.ui.theme.BrandTagline
@@ -271,7 +272,15 @@ private fun InventoryCard(
                 .testTag("inventory-photo-${piece.id}"),
             contentAlignment = Alignment.Center,
         ) {
-            if (piece.photo != null) {
+            val savedPhoto = rememberSavedPhoto(piece.photoPath)
+            if (savedPhoto != null) {
+                Image(
+                    savedPhoto,
+                    contentDescription = null,
+                    modifier = Modifier.fillMaxSize(),
+                    contentScale = ContentScale.Crop,
+                )
+            } else if (piece.photo != null) {
                 Image(
                     painterResource(piece.photo),
                     contentDescription = null,
@@ -297,6 +306,15 @@ private fun InventoryCard(
             verticalArrangement = Arrangement.spacedBy(2.dp),
         ) {
             Text(piece.name, style = MaterialTheme.typography.titleSmall)
+            if (piece.materials.isNotEmpty()) {
+                Text(
+                    text = piece.materials.joinToString(", "),
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = colours.onSurfaceVariant,
+                )
+            }
             Text(
                 text = stringResource(R.string.inventory_stock, piece.stock),
                 style = MaterialTheme.typography.bodySmall,

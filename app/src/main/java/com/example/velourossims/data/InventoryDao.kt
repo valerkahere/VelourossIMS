@@ -13,6 +13,10 @@ internal interface InventoryDao {
     fun observeInventory(): Flow<List<JewelleryRecord>>
 
     @Transaction
+    @Query("SELECT * FROM jewellery ORDER BY createdAt DESC, id")
+    fun observeInventoryWithMaterials(): Flow<List<JewelleryWithMaterials>>
+
+    @Transaction
     @Query("SELECT * FROM jewellery WHERE id = :id")
     fun observeJewellery(id: Long): Flow<JewelleryWithMaterials?>
 

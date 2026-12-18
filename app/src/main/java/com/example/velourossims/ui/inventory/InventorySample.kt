@@ -13,7 +13,7 @@ import com.example.velourossims.R
 import kotlinx.coroutines.launch
 
 // Titles and images come from the Velouross website's frontend/src/data/gallery.json.
-// Stock and creation order are demo values. The Pearl Earring exercises the no-photo state.
+// Material labels, stock and creation order are demo values. The Pearl Earring has no photo.
 private val samplePieces = listOf(
     InventoryPiece(
         id = 0,
@@ -21,14 +21,16 @@ private val samplePieces = listOf(
         stock = 2,
         createdAt = 4,
         photo = R.drawable.sample_jadeite_pearl,
+        materials = listOf("Pearl", "Moonstone", "Jadeite", "Sterling silver"),
     ),
-    InventoryPiece(id = 2, name = "Pearl Earring", stock = 0, createdAt = 3),
+    InventoryPiece(id = 2, name = "Pearl Earring", stock = 0, createdAt = 3, materials = listOf("Pearl")),
     InventoryPiece(
         id = 6,
         name = "Lapis Lazuli Necklace",
         stock = 1,
         createdAt = 2,
         photo = R.drawable.sample_lapis_lazuli,
+        materials = listOf("Lapis lazuli", "Sterling silver"),
     ),
     InventoryPiece(
         id = 8,
@@ -36,6 +38,7 @@ private val samplePieces = listOf(
         stock = 3,
         createdAt = 1,
         photo = R.drawable.sample_moonstone_bracelet,
+        materials = listOf("Moonstone"),
     ),
 )
 

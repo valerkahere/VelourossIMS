@@ -7,6 +7,8 @@ internal class InventoryRepository(private val database: InventoryDatabase) {
 
     fun observeInventory() = dao.observeInventory()
 
+    fun observeInventoryWithMaterials() = dao.observeInventoryWithMaterials()
+
     fun observeJewellery(id: Long) = dao.observeJewellery(id)
 
     fun observeMaterials() = dao.observeMaterials()
