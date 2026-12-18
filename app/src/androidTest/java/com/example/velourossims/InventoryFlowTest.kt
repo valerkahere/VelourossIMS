@@ -7,6 +7,7 @@ import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.SemanticsNodeInteraction
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.isEnabled
@@ -35,6 +36,7 @@ import com.example.velourossims.data.InventoryDatabase
 import com.example.velourossims.data.InventoryRepository
 import com.example.velourossims.ui.inventory.InventoryApp
 import com.example.velourossims.ui.inventory.InventorySort
+import com.example.velourossims.ui.inventory.InventoryTheme
 import com.example.velourossims.ui.inventory.InventoryViewModel
 import com.example.velourossims.ui.theme.VelourossIMSTheme
 import java.io.File
@@ -192,7 +194,40 @@ class InventoryFlowTest {
     }
 
     @Test
-    fun sortPreferenceIsReadByNewViewModel() {
+    fun navigationTabsAndContextualMaterialsKeepTheEditorDraft() {
+        val database = newDatabase()
+        val draftName = "Unsaved bracelet"
+        compose.setContent {
+            val model = viewModel<InventoryViewModel> {
+                InventoryViewModel(application, database, preferences)
+            }
+            VelourossIMSTheme { InventoryApp(model) }
+        }
+
+        fun tab(label: Int) = compose.onNode(hasText(application.getString(label)) and hasClickAction())
+
+        tab(R.string.inventory_jewellery).assertIsSelected()
+        tab(R.string.inventory_settings).performClick()
+        compose.onNodeWithText(application.getString(R.string.inventory_appearance)).assertIsDisplayed()
+        compose.onNodeWithText(application.getString(R.string.inventory_theme_system)).assertIsSelected()
+        compose.onNodeWithText(application.getString(R.string.inventory_theme_dark))
+            .performClick().assertIsSelected()
+        tab(R.string.inventory_settings).assertIsSelected()
+        tab(R.string.inventory_materials).performClick()
+        compose.onNodeWithText("Add material").assertIsDisplayed()
+        tab(R.string.inventory_jewellery).performClick()
+
+        compose.onNodeWithText(application.getString(R.string.inventory_add)).performClick()
+        compose.onNodeWithText("Name").performTextInput(draftName)
+        compose.onNodeWithText("Manage materials").performScrollTo().performClick()
+        compose.onNodeWithText("Add material").assertIsDisplayed()
+        tab(R.string.inventory_settings).assertDoesNotExist()
+        compose.onNodeWithText("Back").performClick()
+        compose.onNodeWithText(draftName).performScrollTo().assertIsDisplayed()
+    }
+
+    @Test
+    fun sortAndThemePreferencesAreReadByNewViewModel() {
         val originalStore = ViewModelStore()
         val reopenedStore = ViewModelStore()
         val factory = viewModelFactory {
@@ -201,8 +236,10 @@ class InventoryFlowTest {
         try {
             val original = ViewModelProvider.create(originalStore, factory)[InventoryViewModel::class]
             original.sortBy(InventorySort.OLDEST)
+            original.selectTheme(InventoryTheme.DARK)
             val reopened = ViewModelProvider.create(reopenedStore, factory)[InventoryViewModel::class]
             assertEquals(InventorySort.OLDEST, reopened.sort.value)
+            assertEquals(InventoryTheme.DARK, reopened.theme.value)
         } finally {
             originalStore.clear()
             reopenedStore.clear()

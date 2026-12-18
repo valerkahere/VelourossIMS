@@ -60,7 +60,7 @@ import kotlinx.coroutines.launch
 @Composable
 internal fun InventoryForm(
     title: String,
-    onBack: () -> Unit,
+    onBack: (() -> Unit)? = null,
     bottomBar: @Composable () -> Unit = {},
     content: @Composable ColumnScope.() -> Unit,
 ) {
@@ -70,7 +70,7 @@ internal fun InventoryForm(
                 .verticalScroll(rememberScrollState()).padding(18.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            TextButton(onClick = onBack) { Text("Back") }
+            if (onBack != null) TextButton(onClick = onBack) { Text("Back") }
             Text(title, style = MaterialTheme.typography.headlineSmall)
             content()
         }
@@ -361,7 +361,8 @@ private fun DiscardDialog(onKeep: () -> Unit, onDiscard: () -> Unit) {
 @Composable
 internal fun MaterialCatalogue(
     materials: List<MaterialRecord>,
-    onBack: () -> Unit,
+    onBack: (() -> Unit)?,
+    bottomBar: @Composable () -> Unit,
     onSave: suspend (Long?, String) -> Boolean,
 ) {
     var showForm by rememberSaveable { mutableStateOf(false) }
@@ -377,7 +378,7 @@ internal fun MaterialCatalogue(
         showForm = true
     }
 
-    InventoryForm("Materials", onBack) {
+    InventoryForm("Materials", onBack, bottomBar) {
         Button(onClick = { open(null) }) { Text("Add material") }
         if (materials.isEmpty()) Text("No materials yet")
         materials.forEach { material ->

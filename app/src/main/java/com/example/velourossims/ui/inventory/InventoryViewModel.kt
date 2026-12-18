@@ -59,6 +59,11 @@ internal class InventoryViewModel(
             ?: InventorySort.NEWEST,
     )
     val sort = selectedSort.asStateFlow()
+    private val selectedTheme = MutableStateFlow(
+        InventoryTheme.entries.firstOrNull { it.name == preferences.getString("theme", null) }
+            ?: InventoryTheme.SYSTEM,
+    )
+    val theme = selectedTheme.asStateFlow()
     val pieces: StateFlow<List<JewelleryWithMaterials>?> = repository.observeInventoryWithMaterials()
         .stateIn(viewModelScope, SharingStarted.Eagerly, null)
     val materials = repository.observeMaterials()
@@ -75,6 +80,11 @@ internal class InventoryViewModel(
     fun sortBy(value: InventorySort) {
         selectedSort.value = value
         preferences.edit().putString("sort", value.name).apply()
+    }
+
+    fun selectTheme(value: InventoryTheme) {
+        selectedTheme.value = value
+        preferences.edit().putString("theme", value.name).apply()
     }
 
     fun startEditor(saved: JewelleryWithMaterials? = null) {

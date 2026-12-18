@@ -66,14 +66,16 @@ internal fun InventoryScreen(
     onSortChange: (InventorySort) -> Unit,
     onOpen: (Long) -> Unit,
     onAdd: () -> Unit,
-    onMaterials: () -> Unit,
     snackbar: SnackbarHostState,
+    onMaterials: (() -> Unit)? = null,
+    bottomBar: @Composable () -> Unit = {},
 ) {
     val colours = MaterialTheme.colorScheme
     Scaffold(
         containerColor = colours.background,
         contentColor = colours.onBackground,
         snackbarHost = { SnackbarHost(snackbar) },
+        bottomBar = bottomBar,
     ) { insets ->
         BoxWithConstraints(Modifier.fillMaxSize().padding(insets)) {
             val landscape = maxWidth > maxHeight
@@ -144,7 +146,7 @@ internal fun InventoryScreen(
 private fun InventoryHeader(
     sort: InventorySort,
     onSortChange: (InventorySort) -> Unit,
-    onMaterials: () -> Unit,
+    onMaterials: (() -> Unit)?,
     landscape: Boolean,
     shortLandscape: Boolean,
 ) {
@@ -184,8 +186,10 @@ private fun InventoryHeader(
                 modifier = Modifier.weight(1f).semantics { heading() },
                 style = typography.headlineSmall,
             )
-            FilledTonalButton(onClick = onMaterials) {
-                Text(stringResource(R.string.inventory_materials))
+            if (onMaterials != null) {
+                FilledTonalButton(onClick = onMaterials) {
+                    Text(stringResource(R.string.inventory_materials))
+                }
             }
         }
         Row(
