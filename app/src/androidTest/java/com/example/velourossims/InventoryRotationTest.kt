@@ -35,7 +35,7 @@ class InventoryRotationTest {
                 compose.activity.resources.configuration.orientation != initial
             }
             compose.onNodeWithText(draftName).performScrollTo().assertIsDisplayed()
-            compose.onNodeWithText("Save").performScrollTo().assertIsDisplayed()
+            compose.onNodeWithText("Save").assertIsDisplayed()
         } finally {
             scenario.onActivity { it.requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED }
         }

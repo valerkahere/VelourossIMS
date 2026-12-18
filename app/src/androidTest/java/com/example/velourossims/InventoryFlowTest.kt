@@ -5,18 +5,19 @@ import android.content.Context
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.SemanticsNodeInteraction
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isDialog
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.performTextInput
-import androidx.compose.ui.test.performTextReplacement
 import androidx.compose.ui.test.printToString
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.ViewModelStore
@@ -59,7 +60,11 @@ class InventoryFlowTest {
         val database = newDatabase()
         val material = "Moonstone"
         val piece = "Moonstone bracelet"
-        runBlocking { checkNotNull(InventoryRepository(database).addMaterial(material)) }
+        runBlocking {
+            val repository = InventoryRepository(database)
+            checkNotNull(repository.addMaterial(material))
+            repeat(40) { checkNotNull(repository.addMaterial("Test material ${it + 1}")) }
+        }
         compose.setContent {
             val model = viewModel<InventoryViewModel> {
                 InventoryViewModel(application, database, preferences)
@@ -68,20 +73,22 @@ class InventoryFlowTest {
         }
 
         compose.onNodeWithText("Add Jewellery").performClick()
-        compose.onNodeWithText("Save").activate()
+        compose.onNodeWithText("Save").assertIsDisplayed().performClick()
         compose.onNodeWithText("Enter a name").performScrollTo().assertIsDisplayed()
         compose.onNodeWithText("Select at least one material").performScrollTo().assertIsDisplayed()
         compose.onNodeWithText("Name").performScrollTo().performTextInput(piece)
-        compose.onNodeWithText("Stock count").performScrollTo().performTextInput("2")
+        compose.onNodeWithText("Stock count").performScrollTo().assertIsDisplayed()
+        compose.onNodeWithContentDescription("Decrease stock").assertIsNotEnabled()
+        repeat(2) { compose.onNodeWithContentDescription("Increase stock").performClick() }
         compose.onNodeWithText(material).activate()
-        compose.onNodeWithText("Save").activate()
+        compose.onNodeWithText("Save").assertIsDisplayed().performClick()
         awaitText("In stock: 2")
         compose.onNodeWithText("Jewellery Details").assertIsDisplayed()
         compose.onNodeWithText(piece).assertIsDisplayed()
         compose.onNodeWithText("In stock: 2").assertIsDisplayed()
         compose.onNodeWithText("Edit").performScrollTo().performClick()
-        compose.onNodeWithText("Stock count").performScrollTo().performTextReplacement("1")
-        compose.onNodeWithText("Save").activate()
+        compose.onNodeWithContentDescription("Decrease stock").performScrollTo().performClick()
+        compose.onNodeWithText("Save").assertIsDisplayed().performClick()
         awaitText("In stock: 1")
         compose.onNodeWithText("Delete").performScrollTo().performClick()
         compose.onNodeWithText("Delete this piece?").assertIsDisplayed()

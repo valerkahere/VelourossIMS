@@ -10,10 +10,12 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardOptions
@@ -26,6 +28,7 @@ import androidx.compose.material3.Checkbox
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -53,11 +56,12 @@ import kotlinx.coroutines.launch
 internal fun InventoryForm(
     title: String,
     onBack: () -> Unit,
+    bottomBar: @Composable () -> Unit = {},
     content: @Composable ColumnScope.() -> Unit,
 ) {
-    Scaffold { insets ->
+    Scaffold(bottomBar = bottomBar) { insets ->
         Column(
-            modifier = Modifier.fillMaxSize().padding(insets).imePadding()
+            modifier = Modifier.fillMaxSize().padding(insets).consumeWindowInsets(insets).imePadding()
                 .verticalScroll(rememberScrollState()).padding(18.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
@@ -94,7 +98,48 @@ internal fun JewelleryEditor(
     }
 
     BackHandler(onBack = back)
-    InventoryForm(if (draft.id == null) "Add Jewellery" else "Edit Jewellery", back) {
+    InventoryForm(
+        title = if (draft.id == null) "Add Jewellery" else "Edit Jewellery",
+        onBack = back,
+        bottomBar = {
+            Surface(modifier = Modifier.navigationBarsPadding().imePadding()) {
+                Column {
+                    if (saveFailed) {
+                        Text(
+                            "Could not save jewellery. Try again.",
+                            modifier = Modifier.padding(horizontal = 18.dp),
+                            color = MaterialTheme.colorScheme.error,
+                        )
+                    }
+                    FlowRow(
+                        modifier = Modifier.fillMaxWidth().padding(horizontal = 18.dp, vertical = 4.dp),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    ) {
+                        Button(enabled = !saving, onClick = {
+                            submitted = true
+                            saveFailed = false
+                            if (!nameError && !stockError && !materialsError) {
+                                saving = true
+                                scope.launch(Dispatchers.Main.immediate) {
+                                    try {
+                                        onSave(draft)
+                                    } catch (cancelled: CancellationException) {
+                                        throw cancelled
+                                    } catch (failure: Exception) {
+                                        Log.e("JewelleryEditor", "Jewellery save failed", failure)
+                                        saveFailed = true
+                                    } finally {
+                                        saving = false
+                                    }
+                                }
+                            }
+                        }) { Text("Save") }
+                        TextButton(onClick = back, enabled = !saving) { Text("Cancel") }
+                    }
+                }
+            }
+        },
+    ) {
         OutlinedTextField(
             value = draft.name,
             onValueChange = { name -> onChange { it.copy(name = name) } },
@@ -125,29 +170,6 @@ internal fun JewelleryEditor(
         PiecePhoto(draft.photoPath)
         TextButton(onClick = onPhoto, enabled = !saving) {
             Text(if (draft.photoPath == null) "Take photo" else "Replace photo")
-        }
-        if (saveFailed) FormError("Could not save jewellery. Try again.")
-        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            Button(enabled = !saving, onClick = {
-                submitted = true
-                saveFailed = false
-                if (!nameError && !stockError && !materialsError) {
-                    saving = true
-                    scope.launch(Dispatchers.Main.immediate) {
-                        try {
-                            onSave(draft)
-                        } catch (cancelled: CancellationException) {
-                            throw cancelled
-                        } catch (failure: Exception) {
-                            Log.e("JewelleryEditor", "Jewellery save failed", failure)
-                            saveFailed = true
-                        } finally {
-                            saving = false
-                        }
-                    }
-                }
-            }) { Text("Save") }
-            TextButton(onClick = back, enabled = !saving) { Text("Cancel") }
         }
     }
     if (confirmDiscard) DiscardDialog(onKeep = { confirmDiscard = false }, onDiscard = onCancel)
@@ -207,14 +229,6 @@ internal fun JewelleryDetails(
         }
         StockField(quantity, { quantityEdit = it }, count == null || count < 0, !busy)
         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            IconButton(
-                onClick = { quantityEdit = ((count ?: 0) - 1).toString() },
-                enabled = !busy && count != null && count > 0,
-            ) { Icon(painterResource(R.drawable.ic_do_not_disturb_on), "Decrease stock") }
-            IconButton(
-                onClick = { quantityEdit = ((count ?: 0) + 1).toString() },
-                enabled = !busy && count != null && count in 0 until Int.MAX_VALUE,
-            ) { Icon(painterResource(R.drawable.ic_add_circle), "Increase stock") }
             Button(
                 enabled = !busy && changed && count != null && count >= 0,
                 onClick = {
@@ -276,17 +290,28 @@ private fun PiecePhoto(path: String?) {
 
 @Composable
 private fun StockField(value: String, onChange: (String) -> Unit, invalid: Boolean, enabled: Boolean) {
-    OutlinedTextField(
-        value = value,
-        onValueChange = onChange,
-        modifier = Modifier.fillMaxWidth(),
-        label = { Text("Stock count") },
-        singleLine = true,
-        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-        isError = invalid,
-        supportingText = if (invalid) ({ Text("Enter a whole number of 0 or more") }) else null,
-        enabled = enabled,
-    )
+    val count = if (value.isBlank()) 0 else value.toIntOrNull()
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        OutlinedTextField(
+            value = value,
+            onValueChange = onChange,
+            modifier = Modifier.weight(1f),
+            label = { Text("Stock count") },
+            singleLine = true,
+            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+            isError = invalid,
+            supportingText = if (invalid) ({ Text("Enter a whole number of 0 or more") }) else null,
+            enabled = enabled,
+        )
+        IconButton(
+            onClick = { onChange((checkNotNull(count) - 1).toString()) },
+            enabled = enabled && count != null && count > 0,
+        ) { Icon(painterResource(R.drawable.ic_do_not_disturb_on), "Decrease stock") }
+        IconButton(
+            onClick = { onChange((checkNotNull(count) + 1).toString()) },
+            enabled = enabled && count != null && count in 0 until Int.MAX_VALUE,
+        ) { Icon(painterResource(R.drawable.ic_add_circle), "Increase stock") }
+    }
 }
 
 @Composable
