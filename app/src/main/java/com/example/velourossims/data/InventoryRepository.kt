@@ -5,6 +5,8 @@ import androidx.room.withTransaction
 internal class InventoryRepository(private val database: InventoryDatabase) {
     private val dao = database.inventoryDao()
 
+    fun close() = database.close()
+
     fun observeInventory() = dao.observeInventory()
 
     fun observeInventoryWithMaterials() = dao.observeInventoryWithMaterials()

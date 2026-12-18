@@ -1,35 +1,49 @@
 package com.example.velourossims.ui.inventory
 
-import android.graphics.ImageDecoder
+import android.graphics.Bitmap
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.produceState
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
-import java.io.File
-import java.io.IOException
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.withContext
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.unit.dp
 
 @Composable
-internal fun rememberSavedPhoto(path: String?): ImageBitmap? {
-    val image by produceState<ImageBitmap?>(null, path) {
-        value = null
-        value = path?.let {
-            withContext(Dispatchers.IO) {
-                try {
-                    val source = ImageDecoder.createSource(File(it))
-                    ImageDecoder.decodeBitmap(source) { decoder, info, _ ->
-                        val longestSide = maxOf(info.size.width, info.size.height)
-                        var sample = 1
-                        while (longestSide / sample > 1200) sample *= 2
-                        decoder.setTargetSampleSize(sample)
-                    }.asImageBitmap()
-                } catch (_: IOException) {
-                    null
-                }
+internal fun PiecePhoto(
+    path: String?,
+    loadPhoto: suspend (String) -> Bitmap?,
+    modifier: Modifier = Modifier.fillMaxWidth().height(220.dp),
+) {
+    val image = rememberSavedPhoto(path, loadPhoto)
+    if (path != null) {
+        Box(modifier) {
+            if (image != null) {
+                Image(
+                    image,
+                    contentDescription = "Jewellery photo",
+                    modifier = Modifier.fillMaxSize(),
+                    contentScale = ContentScale.Fit,
+                )
             }
         }
+    }
+}
+
+@Composable
+internal fun rememberSavedPhoto(
+    path: String?,
+    loadPhoto: suspend (String) -> Bitmap?,
+): ImageBitmap? {
+    val image by produceState<ImageBitmap?>(null, path) {
+        value = null
+        value = path?.let { loadPhoto(it)?.asImageBitmap() }
     }
     return image
 }

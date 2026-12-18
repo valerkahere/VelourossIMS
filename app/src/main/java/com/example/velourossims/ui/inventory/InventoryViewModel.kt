@@ -1,23 +1,17 @@
 package com.example.velourossims.ui.inventory
 
 import android.app.Application
-import android.content.Context
-import android.content.SharedPreferences
-import android.graphics.ImageDecoder
 import android.net.Uri
 import android.util.Log
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
-import com.example.velourossims.data.enqueuePhotoCleanup
-import com.example.velourossims.data.inventoryPhotoDirectory
 import com.example.velourossims.data.InventoryDatabase
+import com.example.velourossims.data.InventoryPhotoStorage
+import com.example.velourossims.data.InventoryPreferences
 import com.example.velourossims.data.InventoryRepository
 import com.example.velourossims.data.JewelleryWithMaterials
-import java.io.File
 import java.io.IOException
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.withContext
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -42,25 +36,24 @@ internal data class JewelleryDraft(
 
 internal class InventoryViewModel(
     application: Application,
-    private val database: InventoryDatabase,
-    private val preferences: SharedPreferences,
-    private val cleanupPhoto: (String) -> Unit = {},
+    private val repository: InventoryRepository,
+    private val preferences: InventoryPreferences,
+    private val photos: InventoryPhotoStorage,
 ) : AndroidViewModel(application) {
     constructor(application: Application) : this(
         application,
-        InventoryDatabase.open(application),
-        application.getSharedPreferences("inventory", Context.MODE_PRIVATE),
-        { path -> enqueuePhotoCleanup(application, path) },
+        InventoryRepository(InventoryDatabase.open(application)),
+        InventoryPreferences(application),
+        InventoryPhotoStorage(application),
     )
 
-    private val repository = InventoryRepository(database)
     private val selectedSort = MutableStateFlow(
-        InventorySort.entries.firstOrNull { it.name == preferences.getString("sort", null) }
+        InventorySort.entries.firstOrNull { it.name == preferences.readSort() }
             ?: InventorySort.NEWEST,
     )
     val sort = selectedSort.asStateFlow()
     private val selectedTheme = MutableStateFlow(
-        InventoryTheme.entries.firstOrNull { it.name == preferences.getString("theme", null) }
+        InventoryTheme.entries.firstOrNull { it.name == preferences.readTheme() }
             ?: InventoryTheme.SYSTEM,
     )
     val theme = selectedTheme.asStateFlow()
@@ -79,12 +72,12 @@ internal class InventoryViewModel(
 
     fun sortBy(value: InventorySort) {
         selectedSort.value = value
-        preferences.edit().putString("sort", value.name).apply()
+        preferences.saveSort(value.name)
     }
 
     fun selectTheme(value: InventoryTheme) {
         selectedTheme.value = value
-        preferences.edit().putString("theme", value.name).apply()
+        preferences.saveTheme(value.name)
     }
 
     fun startEditor(saved: JewelleryWithMaterials? = null) {
@@ -111,24 +104,9 @@ internal class InventoryViewModel(
         if (importingPhoto.value) return
         importingPhoto.value = true
         failedPhotoImport.value = false
-        val context = getApplication<Application>()
         viewModelScope.launch {
-            var staged: File? = null
             try {
-                withContext(Dispatchers.IO) {
-                    val directory = inventoryPhotoDirectory(context)
-                    directory.mkdirs()
-                    val file = File.createTempFile("gallery-", ".image", directory)
-                    staged = file
-                    val input = context.contentResolver.openInputStream(uri)
-                        ?: throw IOException("The selected photo could not be opened")
-                    input.use { source -> file.outputStream().use { source.copyTo(it) } }
-                    ImageDecoder.decodeBitmap(ImageDecoder.createSource(file)) { decoder, _, _ ->
-                        decoder.setTargetSize(1, 1)
-                    }.recycle()
-                }
-                acceptDraftPhoto(checkNotNull(staged).absolutePath)
-                staged = null
+                acceptDraftPhoto(photos.importGalleryPhoto(uri))
             } catch (failure: IOException) {
                 Log.w("InventoryViewModel", "Could not import gallery photo", failure)
                 failedPhotoImport.value = true
@@ -136,14 +114,19 @@ internal class InventoryViewModel(
                 Log.w("InventoryViewModel", "Selected gallery photo became unavailable", failure)
                 failedPhotoImport.value = true
             } finally {
-                staged?.delete()
                 importingPhoto.value = false
             }
         }
     }
 
+    fun createCameraPhoto() = photos.createCaptureFile()
+
+    fun discardPhoto(path: String) = photos.discardPhoto(path)
+
+    suspend fun loadPhoto(path: String) = photos.loadPhoto(path)
+
     fun discardDraft() {
-        pendingPhoto?.let { File(it).delete() }
+        pendingPhoto?.let(photos::discardPhoto)
         pendingPhoto = null
     }
 
@@ -156,20 +139,20 @@ internal class InventoryViewModel(
             draft.photoPath,
         )
         pendingPhoto = null
-        originalDraft.photoPath?.takeIf { it != draft.photoPath }?.let(cleanupPhoto)
+        originalDraft.photoPath?.takeIf { it != draft.photoPath }?.let(photos::cleanUpSavedPhoto)
         return savedId
     }
 
     suspend fun updateStock(id: Long, value: Int) = repository.updateStock(id, value)
     suspend fun delete(id: Long, photoPath: String?): Boolean {
         val deleted = repository.deleteJewellery(id)
-        if (deleted) photoPath?.let(cleanupPhoto)
+        if (deleted) photoPath?.let(photos::cleanUpSavedPhoto)
         return deleted
     }
-    suspend fun addMaterial(name: String) = repository.addMaterial(name)
-    suspend fun renameMaterial(id: Long, name: String) = repository.renameMaterial(id, name)
+    suspend fun saveMaterial(id: Long?, name: String): Boolean =
+        if (id == null) repository.addMaterial(name) != null else repository.renameMaterial(id, name)
 
     override fun onCleared() {
-        database.close()
+        repository.close()
     }
 }

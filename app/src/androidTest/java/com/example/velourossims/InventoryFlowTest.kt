@@ -33,6 +33,8 @@ import androidx.room.Room
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import com.example.velourossims.data.InventoryDatabase
+import com.example.velourossims.data.InventoryPhotoStorage
+import com.example.velourossims.data.InventoryPreferences
 import com.example.velourossims.data.InventoryRepository
 import com.example.velourossims.ui.inventory.InventoryApp
 import com.example.velourossims.ui.inventory.InventorySort
@@ -75,7 +77,7 @@ class InventoryFlowTest {
         }
         compose.setContent {
             val model = viewModel<InventoryViewModel> {
-                InventoryViewModel(application, database, preferences)
+                newModel(database)
             }
             VelourossIMSTheme { InventoryApp(model) }
         }
@@ -94,8 +96,11 @@ class InventoryFlowTest {
         compose.onNodeWithText("Jewellery Details").assertIsDisplayed()
         compose.onNodeWithText(piece).assertIsDisplayed()
         compose.onNodeWithText("In stock: 2").assertIsDisplayed()
+        compose.onNodeWithContentDescription("Increase stock").performScrollTo().performClick()
+        compose.onNodeWithText("Save changes").performScrollTo().performClick()
+        awaitText("In stock: 3")
         compose.onNodeWithText("Edit").performScrollTo().performClick()
-        compose.onNodeWithContentDescription("Decrease stock").performScrollTo().performClick()
+        repeat(2) { compose.onNodeWithContentDescription("Decrease stock").performScrollTo().performClick() }
         compose.onNodeWithText("Save").assertIsDisplayed().performClick()
         awaitText("In stock: 1")
         compose.onNodeWithText("Delete").performScrollTo().performClick()
@@ -124,7 +129,7 @@ class InventoryFlowTest {
         }
         compose.setContent {
             val model = viewModel<InventoryViewModel> {
-                InventoryViewModel(application, database, preferences) { cleanupPaths.add(it) }
+                newModel(database, InventoryPhotoStorage(application) { cleanupPaths.add(it) })
             }
             VelourossIMSTheme { InventoryApp(model) }
         }
@@ -199,7 +204,7 @@ class InventoryFlowTest {
         val draftName = "Unsaved bracelet"
         compose.setContent {
             val model = viewModel<InventoryViewModel> {
-                InventoryViewModel(application, database, preferences)
+                newModel(database)
             }
             VelourossIMSTheme { InventoryApp(model) }
         }
@@ -231,7 +236,7 @@ class InventoryFlowTest {
         val originalStore = ViewModelStore()
         val reopenedStore = ViewModelStore()
         val factory = viewModelFactory {
-            initializer { InventoryViewModel(application, newDatabase(), preferences) }
+            initializer { newModel(newDatabase()) }
         }
         try {
             val original = ViewModelProvider.create(originalStore, factory)[InventoryViewModel::class]
@@ -245,6 +250,11 @@ class InventoryFlowTest {
             reopenedStore.clear()
         }
     }
+
+    private fun newModel(
+        database: InventoryDatabase,
+        photos: InventoryPhotoStorage = InventoryPhotoStorage(application),
+    ) = InventoryViewModel(application, InventoryRepository(database), InventoryPreferences(preferences), photos)
 
     private fun newDatabase() =
         Room.inMemoryDatabaseBuilder(application, InventoryDatabase::class.java).build()

@@ -119,6 +119,7 @@ internal fun InventoryApp(model: InventoryViewModel = viewModel()) {
                 onOpen = { id -> navigation.navigate("$DETAILS/$id") },
                 onAdd = addJewellery,
                 snackbar = snackbar,
+                loadPhoto = model::loadPhoto,
                 bottomBar = { InventoryNavigationBar(InventoryTab.JEWELLERY, showTab) },
             )
         }
@@ -139,6 +140,7 @@ internal fun InventoryApp(model: InventoryViewModel = viewModel()) {
             if (piece != null) {
                 JewelleryDetails(
                     saved = piece,
+                    loadPhoto = model::loadPhoto,
                     onBack = { navigation.popBackStack() },
                     onEdit = {
                         model.startEditor(piece)
@@ -168,6 +170,7 @@ internal fun InventoryApp(model: InventoryViewModel = viewModel()) {
                 onPickPhoto = model::importGalleryPhoto,
                 importingPhoto = importingPhoto,
                 photoImportFailed = photoImportFailed,
+                loadPhoto = model::loadPhoto,
                 onSave = { value ->
                     val savedId = model.save(value)
                     if (value.id == null) {
@@ -189,9 +192,7 @@ internal fun InventoryApp(model: InventoryViewModel = viewModel()) {
                     bottomBar = {
                         if (!fromEditor) InventoryNavigationBar(InventoryTab.MATERIALS, showTab)
                     },
-                    onSave = { id, name ->
-                        if (id == null) model.addMaterial(name) != null else model.renameMaterial(id, name)
-                    },
+                    onSave = model::saveMaterial,
                 )
             }
         }
@@ -205,6 +206,9 @@ internal fun InventoryApp(model: InventoryViewModel = viewModel()) {
         }
         composable(CAMERA) {
             InventoryCamera(
+                createPhoto = model::createCameraPhoto,
+                discardPhoto = model::discardPhoto,
+                loadPhoto = model::loadPhoto,
                 onCancel = { navigation.popBackStack() },
                 onAccept = { path ->
                     model.acceptDraftPhoto(path)

@@ -1,5 +1,6 @@
 package com.example.velourossims.ui.inventory
 
+import android.graphics.Bitmap
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -53,6 +54,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.example.velourossims.R
+import com.example.velourossims.data.loadInventoryPhoto
 import com.example.velourossims.ui.theme.BrandTagline
 import com.example.velourossims.ui.theme.PhotoPlaceholderBackground
 
@@ -68,6 +70,7 @@ internal fun InventoryScreen(
     onAdd: () -> Unit,
     snackbar: SnackbarHostState,
     onMaterials: (() -> Unit)? = null,
+    loadPhoto: suspend (String) -> Bitmap? = ::loadInventoryPhoto,
     bottomBar: @Composable () -> Unit = {},
 ) {
     val colours = MaterialTheme.colorScheme
@@ -117,7 +120,7 @@ internal fun InventoryScreen(
                         }
                     }
                     items(pieces, key = { it.id }) { piece ->
-                        InventoryCard(piece, landscape, shortLandscape, onClick = { onOpen(piece.id) })
+                        InventoryCard(piece, landscape, shortLandscape, loadPhoto, onClick = { onOpen(piece.id) })
                     }
                 }
                 Button(
@@ -251,6 +254,7 @@ private fun InventoryCard(
     piece: InventoryPiece,
     landscape: Boolean,
     shortLandscape: Boolean,
+    loadPhoto: suspend (String) -> Bitmap?,
     onClick: () -> Unit,
 ) {
     val colours = MaterialTheme.colorScheme
@@ -276,7 +280,7 @@ private fun InventoryCard(
                 .testTag("inventory-photo-${piece.id}"),
             contentAlignment = Alignment.Center,
         ) {
-            val savedPhoto = rememberSavedPhoto(piece.photoPath)
+            val savedPhoto = rememberSavedPhoto(piece.photoPath, loadPhoto)
             if (savedPhoto != null) {
                 Image(
                     savedPhoto,
