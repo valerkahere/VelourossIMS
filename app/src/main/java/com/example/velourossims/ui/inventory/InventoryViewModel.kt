@@ -3,13 +3,21 @@ package com.example.velourossims.ui.inventory
 import android.app.Application
 import android.content.Context
 import android.content.SharedPreferences
+import android.graphics.ImageDecoder
+import android.net.Uri
+import android.util.Log
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.velourossims.data.enqueuePhotoCleanup
+import com.example.velourossims.data.inventoryPhotoDirectory
 import com.example.velourossims.data.InventoryDatabase
 import com.example.velourossims.data.InventoryRepository
 import com.example.velourossims.data.JewelleryWithMaterials
 import java.io.File
+import java.io.IOException
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -59,6 +67,10 @@ internal class InventoryViewModel(
     val draft = editableDraft.asStateFlow()
     private var originalDraft = JewelleryDraft()
     private var pendingPhoto: String? = null
+    private val importingPhoto = MutableStateFlow(false)
+    val photoImportInProgress = importingPhoto.asStateFlow()
+    private val failedPhotoImport = MutableStateFlow(false)
+    val photoImportFailed = failedPhotoImport.asStateFlow()
 
     fun sortBy(value: InventorySort) {
         selectedSort.value = value
@@ -69,6 +81,7 @@ internal class InventoryViewModel(
         discardDraft()
         originalDraft = saved?.let(::JewelleryDraft) ?: JewelleryDraft()
         editableDraft.value = originalDraft
+        failedPhotoImport.value = false
     }
 
     fun changeDraft(transform: (JewelleryDraft) -> JewelleryDraft) {
@@ -79,8 +92,44 @@ internal class InventoryViewModel(
 
     fun acceptDraftPhoto(path: String) {
         discardDraft()
+        failedPhotoImport.value = false
         pendingPhoto = path
         changeDraft { it.copy(photoPath = path) }
+    }
+
+    fun importGalleryPhoto(uri: Uri) {
+        if (importingPhoto.value) return
+        importingPhoto.value = true
+        failedPhotoImport.value = false
+        val context = getApplication<Application>()
+        viewModelScope.launch {
+            var staged: File? = null
+            try {
+                withContext(Dispatchers.IO) {
+                    val directory = inventoryPhotoDirectory(context)
+                    directory.mkdirs()
+                    val file = File.createTempFile("gallery-", ".image", directory)
+                    staged = file
+                    val input = context.contentResolver.openInputStream(uri)
+                        ?: throw IOException("The selected photo could not be opened")
+                    input.use { source -> file.outputStream().use { source.copyTo(it) } }
+                    ImageDecoder.decodeBitmap(ImageDecoder.createSource(file)) { decoder, _, _ ->
+                        decoder.setTargetSize(1, 1)
+                    }.recycle()
+                }
+                acceptDraftPhoto(checkNotNull(staged).absolutePath)
+                staged = null
+            } catch (failure: IOException) {
+                Log.w("InventoryViewModel", "Could not import gallery photo", failure)
+                failedPhotoImport.value = true
+            } catch (failure: SecurityException) {
+                Log.w("InventoryViewModel", "Selected gallery photo became unavailable", failure)
+                failedPhotoImport.value = true
+            } finally {
+                staged?.delete()
+                importingPhoto.value = false
+            }
+        }
     }
 
     fun discardDraft() {

@@ -1,7 +1,6 @@
 package com.example.velourossims.ui.inventory
 
 import android.Manifest
-import android.content.Context
 import android.content.pm.PackageManager
 import android.hardware.Sensor
 import android.util.Log
@@ -16,10 +15,16 @@ import androidx.camera.core.Preview
 import androidx.camera.lifecycle.ProcessCameraProvider
 import androidx.camera.view.PreviewView
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Button
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -31,6 +36,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
@@ -67,42 +73,49 @@ internal fun InventoryCamera(onCancel: () -> Unit, onAccept: (String) -> Unit) {
         onCancel()
     }
     BackHandler(onBack = cancel)
-    InventoryForm("Camera", onBack = cancel) {
-        val path = reviewPath
-        when {
-            path != null -> {
-                PiecePhoto(path)
-                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    TextButton(onClick = {
-                        File(path).delete()
-                        reviewPath = null
-                    }) { Text("Retake") }
-                    Button(onClick = {
-                        reviewPath = null
-                        onAccept(path)
-                    }) { Text("Use photo") }
+    Scaffold { insets ->
+        Column(
+            modifier = Modifier.fillMaxSize().padding(insets).padding(horizontal = 18.dp, vertical = 8.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            Text("Camera", style = MaterialTheme.typography.headlineSmall)
+            val path = reviewPath
+            when {
+                path != null -> {
+                    PiecePhoto(path, Modifier.weight(1f).fillMaxWidth())
+                    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        TextButton(onClick = {
+                            File(path).delete()
+                            reviewPath = null
+                        }) { Text("Retake") }
+                        Button(onClick = {
+                            reviewPath = null
+                            onAccept(path)
+                        }) { Text("Use photo") }
+                        TextButton(onClick = cancel) { Text("Cancel") }
+                    }
+                }
+                granted -> CameraPreview(onCapture = { reviewPath = it }, onCancel = cancel)
+                else -> {
+                    Text("Camera permission is needed to take a photo in the app.")
                     TextButton(onClick = cancel) { Text("Cancel") }
                 }
-            }
-            granted -> {
-                CameraPreview(onCapture = { reviewPath = it })
-                TextButton(onClick = cancel) { Text("Cancel") }
-            }
-            else -> {
-                Text("Camera permission is needed to take a photo in the app.")
-                TextButton(onClick = cancel) { Text("Cancel") }
             }
         }
     }
 }
 
 @Composable
-private fun CameraPreview(onCapture: (String) -> Unit) {
+private fun ColumnScope.CameraPreview(onCapture: (String) -> Unit, onCancel: () -> Unit) {
     val context = LocalContext.current
     val owner = LocalLifecycleOwner.current
     val executor = remember(context) { ContextCompat.getMainExecutor(context) }
     val view = remember(context) {
-        PreviewView(context).apply { implementationMode = PreviewView.ImplementationMode.COMPATIBLE }
+        PreviewView(context).apply {
+            implementationMode = PreviewView.ImplementationMode.COMPATIBLE
+            clipChildren = true
+            clipToPadding = true
+        }
     }
     var attempt by remember { mutableStateOf(0) }
     var capture by remember { mutableStateOf<ImageCapture?>(null) }
@@ -141,54 +154,56 @@ private fun CameraPreview(onCapture: (String) -> Unit) {
         }
     }
 
-    AndroidView(
-        factory = { view },
-        modifier = Modifier.fillMaxWidth().height(220.dp),
-    )
+    Box(Modifier.weight(1f).fillMaxWidth().clipToBounds()) {
+        AndroidView(factory = { view }, modifier = Modifier.fillMaxSize())
+    }
     if (isLowCameraLight(lux)) Text("Low light. Add more light for a clearer photo.")
     problem?.let { Text(it) }
-    Button(
-        enabled = !pending && (capture != null || problem != null),
-        onClick = {
-            val camera = capture
-            problem = null
-            if (camera == null) {
-                attempt += 1
-            } else {
-                val file = try {
-                    val directory = inventoryPhotoDirectory(context)
-                    directory.mkdirs()
-                    File.createTempFile("capture-", ".jpg", directory)
-                } catch (failure: IOException) {
-                    Log.w("InventoryCamera", "Could not create photo file", failure)
-                    problem = "Could not save the photo. Try again."
-                    return@Button
-                }
-                pending = true
-                camera.targetRotation = view.display?.rotation ?: Surface.ROTATION_0
-                camera.takePicture(
-                    ImageCapture.OutputFileOptions.Builder(file).build(),
-                    executor,
-                    object : ImageCapture.OnImageSavedCallback {
-                        override fun onImageSaved(result: ImageCapture.OutputFileResults) {
-                            if (active) {
-                                pending = false
-                                onCapture(file.absolutePath)
-                            } else {
-                                file.delete()
+    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        Button(
+            enabled = !pending && (capture != null || problem != null),
+            onClick = {
+                val camera = capture
+                problem = null
+                if (camera == null) {
+                    attempt += 1
+                } else {
+                    val file = try {
+                        val directory = inventoryPhotoDirectory(context)
+                        directory.mkdirs()
+                        File.createTempFile("capture-", ".jpg", directory)
+                    } catch (failure: IOException) {
+                        Log.w("InventoryCamera", "Could not create photo file", failure)
+                        problem = "Could not save the photo. Try again."
+                        return@Button
+                    }
+                    pending = true
+                    camera.targetRotation = view.display?.rotation ?: Surface.ROTATION_0
+                    camera.takePicture(
+                        ImageCapture.OutputFileOptions.Builder(file).build(),
+                        executor,
+                        object : ImageCapture.OnImageSavedCallback {
+                            override fun onImageSaved(result: ImageCapture.OutputFileResults) {
+                                if (active) {
+                                    pending = false
+                                    onCapture(file.absolutePath)
+                                } else {
+                                    file.delete()
+                                }
                             }
-                        }
 
-                        override fun onError(error: ImageCaptureException) {
-                            file.delete()
-                            if (active) {
-                                pending = false
-                                problem = "Could not take the photo. Try again."
+                            override fun onError(error: ImageCaptureException) {
+                                file.delete()
+                                if (active) {
+                                    pending = false
+                                    problem = "Could not take the photo. Try again."
+                                }
                             }
-                        }
-                    },
-                )
-            }
-        },
-    ) { Text(if (capture == null && problem != null) "Try again" else "Take photo") }
+                        },
+                    )
+                }
+            },
+        ) { Text(if (capture == null && problem != null) "Try again" else "Take photo") }
+        TextButton(onClick = onCancel) { Text("Cancel") }
+    }
 }

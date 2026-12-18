@@ -102,6 +102,8 @@ internal fun InventoryApp(model: InventoryViewModel = viewModel()) {
             }
         }
         composable(EDITOR) {
+            val importingPhoto by model.photoImportInProgress.collectAsStateWithLifecycle()
+            val photoImportFailed by model.photoImportFailed.collectAsStateWithLifecycle()
             JewelleryEditor(
                 draft = draft,
                 materials = materials,
@@ -113,6 +115,9 @@ internal fun InventoryApp(model: InventoryViewModel = viewModel()) {
                 },
                 onMaterials = { navigation.navigate(MATERIALS) },
                 onPhoto = { navigation.navigate(CAMERA) },
+                onPickPhoto = model::importGalleryPhoto,
+                importingPhoto = importingPhoto,
+                photoImportFailed = photoImportFailed,
                 onSave = { value ->
                     val savedId = model.save(value)
                     if (value.id == null) {

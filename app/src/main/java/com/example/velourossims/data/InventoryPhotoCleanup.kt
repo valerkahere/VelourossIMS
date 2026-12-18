@@ -47,11 +47,12 @@ class InventoryPhotoCleanupWorker(context: Context, parameters: WorkerParameters
 
 internal suspend fun removeObsoletePhoto(context: Context, database: InventoryDatabase, path: String): Boolean {
     val file = File(path).canonicalFile
-    val isCapture = file.parentFile == inventoryPhotoDirectory(context).canonicalFile &&
-        file.name.startsWith("capture-") && file.extension == "jpg"
+    val isCapturedOrPicked = file.parentFile == inventoryPhotoDirectory(context).canonicalFile &&
+        ((file.name.startsWith("capture-") && file.extension == "jpg") ||
+            (file.name.startsWith("gallery-") && file.extension == "image"))
     val isImportedDemo = file.parentFile == context.filesDir.canonicalFile &&
         file.name.startsWith("demo-") && file.extension == "jpg"
-    if (!isCapture && !isImportedDemo) return true
+    if (!isCapturedOrPicked && !isImportedDemo) return true
     return database.withTransaction {
         val dao = database.inventoryDao()
         if (dao.hasPhotoReference(path) || (path != file.path && dao.hasPhotoReference(file.path))) {

@@ -1,11 +1,16 @@
 package com.example.velourossims.ui.inventory
 
 import android.content.res.Configuration
+import android.net.Uri
 import android.util.Log
 import androidx.activity.compose.BackHandler
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.PickVisualMediaRequest
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.FlowRow
@@ -13,7 +18,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
@@ -81,18 +86,25 @@ internal fun JewelleryEditor(
     onCancel: () -> Unit,
     onMaterials: () -> Unit,
     onPhoto: () -> Unit,
+    onPickPhoto: (Uri) -> Unit,
+    importingPhoto: Boolean,
+    photoImportFailed: Boolean,
     onSave: suspend (JewelleryDraft) -> Unit,
 ) {
     var submitted by rememberSaveable { mutableStateOf(false) }
     var confirmDiscard by rememberSaveable { mutableStateOf(false) }
     var saveFailed by rememberSaveable { mutableStateOf(false) }
     var saving by remember { mutableStateOf(false) }
+    val busy = saving || importingPhoto
+    val picker = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri ->
+        if (uri != null) onPickPhoto(uri)
+    }
     val scope = rememberCoroutineScope()
     val nameError = draft.name.isBlank()
     val stockError = draft.stock.toIntOrNull()?.let { it < 0 } ?: true
     val materialsError = draft.materialIds.isEmpty()
     val back = {
-        if (!saving) {
+        if (!busy) {
             if (hasChanges()) confirmDiscard = true else onCancel()
         }
     }
@@ -115,7 +127,7 @@ internal fun JewelleryEditor(
                         modifier = Modifier.fillMaxWidth().padding(horizontal = 18.dp, vertical = 4.dp),
                         horizontalArrangement = Arrangement.spacedBy(8.dp),
                     ) {
-                        Button(enabled = !saving, onClick = {
+                        Button(enabled = !busy, onClick = {
                             submitted = true
                             saveFailed = false
                             if (!nameError && !stockError && !materialsError) {
@@ -134,7 +146,7 @@ internal fun JewelleryEditor(
                                 }
                             }
                         }) { Text("Save") }
-                        TextButton(onClick = back, enabled = !saving) { Text("Cancel") }
+                        TextButton(onClick = back, enabled = !busy) { Text("Cancel") }
                     }
                 }
             }
@@ -148,9 +160,9 @@ internal fun JewelleryEditor(
             singleLine = true,
             isError = submitted && nameError,
             supportingText = if (submitted && nameError) ({ Text("Enter a name") }) else null,
-            enabled = !saving,
+            enabled = !busy,
         )
-        StockField(draft.stock, { stock -> onChange { it.copy(stock = stock) } }, submitted && stockError, !saving)
+        StockField(draft.stock, { stock -> onChange { it.copy(stock = stock) } }, submitted && stockError, !busy)
         Text("Materials", style = MaterialTheme.typography.titleMedium)
         materials.forEach { material ->
             val selected = material.id in draft.materialIds
@@ -159,18 +171,28 @@ internal fun JewelleryEditor(
                     it.copy(materialIds = if (selected) it.materialIds - material.id else it.materialIds + material.id)
                 }
             }
-            Row(Modifier.fillMaxWidth().clickable(enabled = !saving, onClick = toggle), verticalAlignment = Alignment.CenterVertically) {
+            Row(Modifier.fillMaxWidth().clickable(enabled = !busy, onClick = toggle), verticalAlignment = Alignment.CenterVertically) {
                 Checkbox(checked = selected, onCheckedChange = null, modifier = Modifier.padding(12.dp))
                 Text(material.name)
             }
         }
         if (submitted && materialsError) FormError("Select at least one material")
-        TextButton(onClick = onMaterials, enabled = !saving) { Text("Manage materials") }
+        TextButton(onClick = onMaterials, enabled = !busy) { Text("Manage materials") }
         Text("Photo", style = MaterialTheme.typography.titleMedium)
-        PiecePhoto(draft.photoPath)
-        TextButton(onClick = onPhoto, enabled = !saving) {
-            Text(if (draft.photoPath == null) "Take photo" else "Replace photo")
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            TextButton(onClick = onPhoto, enabled = !busy) {
+                Text(if (draft.photoPath == null) "Take photo" else "Replace photo")
+            }
+            TextButton(
+                onClick = {
+                    picker.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
+                },
+                enabled = !busy,
+            ) { Text("Choose from gallery") }
         }
+        if (importingPhoto) Text("Importing photo…")
+        if (photoImportFailed) FormError("Could not import the photo. Choose an image and try again.")
+        PiecePhoto(draft.photoPath)
     }
     if (confirmDiscard) DiscardDialog(onKeep = { confirmDiscard = false }, onDiscard = onCancel)
 }
@@ -276,15 +298,22 @@ private fun PieceDescription(saved: JewelleryWithMaterials) {
 }
 
 @Composable
-internal fun PiecePhoto(path: String?) {
+internal fun PiecePhoto(
+    path: String?,
+    modifier: Modifier = Modifier.fillMaxWidth().height(220.dp),
+) {
     val image = rememberSavedPhoto(path)
-    if (image != null) {
-        Image(
-            image,
-            contentDescription = "Jewellery photo",
-            modifier = Modifier.fillMaxWidth().heightIn(max = 240.dp),
-            contentScale = ContentScale.Fit,
-        )
+    if (path != null) {
+        Box(modifier) {
+            if (image != null) {
+                Image(
+                    image,
+                    contentDescription = "Jewellery photo",
+                    modifier = Modifier.fillMaxSize(),
+                    contentScale = ContentScale.Fit,
+                )
+            }
+        }
     }
 }
 

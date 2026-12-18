@@ -130,7 +130,7 @@ class InventoryFlowTest {
         fun takePhoto() {
             val capture = hasText("Take photo") and hasClickAction() and isEnabled()
             compose.waitUntil(20_000) { compose.onAllNodes(capture).fetchSemanticsNodes().isNotEmpty() }
-            compose.onNode(capture).performScrollTo().performClick()
+            compose.onNode(capture).assertIsDisplayed().performClick()
             awaitText("Use photo")
         }
 
@@ -151,9 +151,9 @@ class InventoryFlowTest {
             compose.onNodeWithText("Edit").performScrollTo().performClick()
             compose.onNodeWithText("Take photo").performScrollTo().performClick()
             takePhoto()
-            compose.onNodeWithText("Retake").performScrollTo().performClick()
+            compose.onNodeWithText("Retake").assertIsDisplayed().performClick()
             takePhoto()
-            compose.onNodeWithText("Use photo").performScrollTo().performClick()
+            compose.onNodeWithText("Use photo").assertIsDisplayed().performClick()
             assertEquals(null, savedPhoto())
             compose.onNodeWithText("Save").performClick()
             awaitText("Edit")
@@ -164,12 +164,12 @@ class InventoryFlowTest {
             compose.onNodeWithText("Edit").performScrollTo().performClick()
             compose.onNodeWithText("Replace photo").performScrollTo().performClick()
             takePhoto()
-            compose.onNodeWithText("Cancel").performScrollTo().performClick()
+            compose.onNodeWithText("Cancel").assertIsDisplayed().performClick()
             awaitText("Replace photo")
             assertEquals(original, savedPhoto())
             compose.onNodeWithText("Replace photo").performScrollTo().performClick()
             takePhoto()
-            compose.onNodeWithText("Use photo").performScrollTo().performClick()
+            compose.onNodeWithText("Use photo").assertIsDisplayed().performClick()
             assertEquals(original, savedPhoto())
             assertEquals(emptyList<String>(), cleanupPaths)
             compose.onNodeWithText("Save").performClick()
