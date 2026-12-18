@@ -5,9 +5,11 @@ import android.content.Context
 import android.content.SharedPreferences
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
+import com.example.velourossims.data.enqueuePhotoCleanup
 import com.example.velourossims.data.InventoryDatabase
 import com.example.velourossims.data.InventoryRepository
 import com.example.velourossims.data.JewelleryWithMaterials
+import java.io.File
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -34,11 +36,13 @@ internal class InventoryViewModel(
     application: Application,
     private val database: InventoryDatabase,
     private val preferences: SharedPreferences,
+    private val cleanupPhoto: (String) -> Unit = {},
 ) : AndroidViewModel(application) {
     constructor(application: Application) : this(
         application,
         InventoryDatabase.open(application),
         application.getSharedPreferences("inventory", Context.MODE_PRIVATE),
+        { path -> enqueuePhotoCleanup(application, path) },
     )
 
     private val repository = InventoryRepository(database)
@@ -54,6 +58,7 @@ internal class InventoryViewModel(
     private val editableDraft = MutableStateFlow(JewelleryDraft())
     val draft = editableDraft.asStateFlow()
     private var originalDraft = JewelleryDraft()
+    private var pendingPhoto: String? = null
 
     fun sortBy(value: InventorySort) {
         selectedSort.value = value
@@ -61,6 +66,7 @@ internal class InventoryViewModel(
     }
 
     fun startEditor(saved: JewelleryWithMaterials? = null) {
+        discardDraft()
         originalDraft = saved?.let(::JewelleryDraft) ?: JewelleryDraft()
         editableDraft.value = originalDraft
     }
@@ -71,16 +77,36 @@ internal class InventoryViewModel(
 
     fun hasDraftChanges() = editableDraft.value != originalDraft
 
-    suspend fun save(draft: JewelleryDraft): Long = repository.saveJewellery(
-        draft.id,
-        draft.name,
-        checkNotNull(draft.stock.toIntOrNull()),
-        draft.materialIds,
-        draft.photoPath,
-    )
+    fun acceptDraftPhoto(path: String) {
+        discardDraft()
+        pendingPhoto = path
+        changeDraft { it.copy(photoPath = path) }
+    }
+
+    fun discardDraft() {
+        pendingPhoto?.let { File(it).delete() }
+        pendingPhoto = null
+    }
+
+    suspend fun save(draft: JewelleryDraft): Long {
+        val savedId = repository.saveJewellery(
+            draft.id,
+            draft.name,
+            checkNotNull(draft.stock.toIntOrNull()),
+            draft.materialIds,
+            draft.photoPath,
+        )
+        pendingPhoto = null
+        originalDraft.photoPath?.takeIf { it != draft.photoPath }?.let(cleanupPhoto)
+        return savedId
+    }
 
     suspend fun updateStock(id: Long, value: Int) = repository.updateStock(id, value)
-    suspend fun delete(id: Long) = repository.deleteJewellery(id)
+    suspend fun delete(id: Long, photoPath: String?): Boolean {
+        val deleted = repository.deleteJewellery(id)
+        if (deleted) photoPath?.let(cleanupPhoto)
+        return deleted
+    }
     suspend fun addMaterial(name: String) = repository.addMaterial(name)
     suspend fun renameMaterial(id: Long, name: String) = repository.renameMaterial(id, name)
 

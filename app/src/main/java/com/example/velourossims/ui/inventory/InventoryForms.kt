@@ -276,7 +276,7 @@ private fun PieceDescription(saved: JewelleryWithMaterials) {
 }
 
 @Composable
-private fun PiecePhoto(path: String?) {
+internal fun PiecePhoto(path: String?) {
     val image = rememberSavedPhoto(path)
     if (image != null) {
         Image(

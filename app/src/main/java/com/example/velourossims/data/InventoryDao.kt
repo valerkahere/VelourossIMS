@@ -20,6 +20,9 @@ internal interface InventoryDao {
     @Query("SELECT * FROM jewellery WHERE id = :id")
     fun observeJewellery(id: Long): Flow<JewelleryWithMaterials?>
 
+    @Query("SELECT EXISTS(SELECT 1 FROM jewellery WHERE photoPath = :path)")
+    suspend fun hasPhotoReference(path: String): Boolean
+
     @Query("SELECT * FROM materials ORDER BY nameKey, id")
     fun observeMaterials(): Flow<List<MaterialRecord>>
 

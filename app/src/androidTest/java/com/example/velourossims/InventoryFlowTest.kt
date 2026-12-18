@@ -1,5 +1,6 @@
 package com.example.velourossims
 
+import android.Manifest
 import android.app.Application
 import android.content.Context
 import androidx.compose.ui.semantics.SemanticsActions
@@ -7,9 +8,12 @@ import androidx.compose.ui.test.SemanticsNodeInteraction
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.hasAnyAncestor
+import androidx.compose.ui.test.hasClickAction
+import androidx.compose.ui.test.isEnabled
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isDialog
 import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
@@ -33,7 +37,9 @@ import com.example.velourossims.ui.inventory.InventoryApp
 import com.example.velourossims.ui.inventory.InventorySort
 import com.example.velourossims.ui.inventory.InventoryViewModel
 import com.example.velourossims.ui.theme.VelourossIMSTheme
+import java.io.File
 import java.util.UUID
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -96,6 +102,92 @@ class InventoryFlowTest {
         compose.waitUntil(5_000) {
             compose.onAllNodesWithText(application.getString(R.string.inventory_empty))
                 .fetchSemanticsNodes().isNotEmpty()
+        }
+    }
+
+    @Test
+    fun cameraSavesAndReplacesPhotoOnlyWhenEditorIsSaved() {
+        InstrumentationRegistry.getInstrumentation().uiAutomation.grantRuntimePermission(
+            application.packageName,
+            Manifest.permission.CAMERA,
+        )
+        val dbName = "inventory-camera-test-${UUID.randomUUID()}.db"
+        val database = Room.databaseBuilder(application, InventoryDatabase::class.java, dbName).build()
+        val cleanupPaths = mutableListOf<String>()
+        val repository = InventoryRepository(database)
+        val pieceName = "Camera test bracelet"
+        val id = runBlocking {
+            val material = checkNotNull(repository.addMaterial("Pearl"))
+            repository.saveJewellery(null, pieceName, 1, setOf(material), null)
+        }
+        compose.setContent {
+            val model = viewModel<InventoryViewModel> {
+                InventoryViewModel(application, database, preferences) { cleanupPaths.add(it) }
+            }
+            VelourossIMSTheme { InventoryApp(model) }
+        }
+
+        fun takePhoto() {
+            val capture = hasText("Take photo") and hasClickAction() and isEnabled()
+            compose.waitUntil(20_000) { compose.onAllNodes(capture).fetchSemanticsNodes().isNotEmpty() }
+            compose.onNode(capture).performScrollTo().performClick()
+            awaitText("Use photo")
+        }
+
+        fun savedPhoto() = runBlocking {
+            val reopened = Room.databaseBuilder(application, InventoryDatabase::class.java, dbName).build()
+            try {
+                InventoryRepository(reopened).observeJewellery(id).first()?.jewellery?.photoPath
+            } finally {
+                reopened.close()
+            }
+        }
+
+        val savedFiles = mutableListOf<File>()
+        try {
+            awaitText(pieceName)
+            compose.onNodeWithText(pieceName).performClick()
+            awaitText("Edit")
+            compose.onNodeWithText("Edit").performScrollTo().performClick()
+            compose.onNodeWithText("Take photo").performScrollTo().performClick()
+            takePhoto()
+            compose.onNodeWithText("Retake").performScrollTo().performClick()
+            takePhoto()
+            compose.onNodeWithText("Use photo").performScrollTo().performClick()
+            assertEquals(null, savedPhoto())
+            compose.onNodeWithText("Save").performClick()
+            awaitText("Edit")
+            val original = checkNotNull(savedPhoto())
+            savedFiles.add(File(original))
+            check(File(original).length() > 0)
+
+            compose.onNodeWithText("Edit").performScrollTo().performClick()
+            compose.onNodeWithText("Replace photo").performScrollTo().performClick()
+            takePhoto()
+            compose.onNodeWithText("Cancel").performScrollTo().performClick()
+            awaitText("Replace photo")
+            assertEquals(original, savedPhoto())
+            compose.onNodeWithText("Replace photo").performScrollTo().performClick()
+            takePhoto()
+            compose.onNodeWithText("Use photo").performScrollTo().performClick()
+            assertEquals(original, savedPhoto())
+            assertEquals(emptyList<String>(), cleanupPaths)
+            compose.onNodeWithText("Save").performClick()
+            awaitText("Edit")
+            val replacement = checkNotNull(savedPhoto())
+            savedFiles.add(File(replacement))
+            check(replacement != original && File(replacement).length() > 0)
+            val photoDescription = "Jewellery photo"
+            compose.waitUntil(10_000) {
+                compose.onAllNodesWithContentDescription(photoDescription, useUnmergedTree = true)
+                    .fetchSemanticsNodes().isNotEmpty()
+            }
+            compose.onNodeWithContentDescription(photoDescription, useUnmergedTree = true)
+                .performScrollTo().assertIsDisplayed()
+            assertEquals(listOf(original), cleanupPaths)
+        } finally {
+            savedFiles.forEach { it.delete() }
+            application.deleteDatabase(dbName)
         }
     }
 

@@ -1,5 +1,7 @@
 package com.example.velourossims.ui.inventory
 
+import android.hardware.Sensor
+import androidx.lifecycle.Lifecycle
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -31,9 +33,23 @@ internal fun InventoryApp(model: InventoryViewModel = viewModel()) {
     val materials by model.materials.collectAsStateWithLifecycle()
     val draft by model.draft.collectAsStateWithLifecycle()
     val snackbar = remember { SnackbarHostState() }
+    val shake = remember { InventoryShakeDetector() }
 
     NavHost(navigation, startDestination = INVENTORY) {
-        composable(INVENTORY) {
+        composable(INVENTORY) { entry ->
+            val addJewellery = {
+                model.startEditor()
+                navigation.navigate(EDITOR)
+            }
+            ObserveInventorySensor(Sensor.TYPE_ACCELEROMETER) { event ->
+                val (x, y, z) = event.values
+                if (entry.lifecycle.currentState == Lifecycle.State.RESUMED &&
+                    navigation.currentDestination?.route == INVENTORY &&
+                    shake.onReading(x, y, z, event.timestamp)
+                ) {
+                    addJewellery()
+                }
+            }
             val cards = remember(records, sort) {
                 sort.order(records.orEmpty().map { record ->
                     InventoryPiece(
@@ -51,10 +67,7 @@ internal fun InventoryApp(model: InventoryViewModel = viewModel()) {
                 sort = sort,
                 onSortChange = model::sortBy,
                 onOpen = { id -> navigation.navigate("$DETAILS/$id") },
-                onAdd = {
-                    model.startEditor()
-                    navigation.navigate(EDITOR)
-                },
+                onAdd = addJewellery,
                 onMaterials = { navigation.navigate(MATERIALS) },
                 snackbar = snackbar,
             )
@@ -82,7 +95,7 @@ internal fun InventoryApp(model: InventoryViewModel = viewModel()) {
                         navigation.navigate(EDITOR)
                     },
                     onUpdateStock = { model.updateStock(piece.jewellery.id, it) },
-                    onDelete = { model.delete(piece.jewellery.id) },
+                    onDelete = { model.delete(piece.jewellery.id, piece.jewellery.photoPath) },
                 )
             } else {
                 InventoryForm("Jewellery Details", onBack = { navigation.popBackStack() }) {}
@@ -94,7 +107,10 @@ internal fun InventoryApp(model: InventoryViewModel = viewModel()) {
                 materials = materials,
                 onChange = model::changeDraft,
                 hasChanges = model::hasDraftChanges,
-                onCancel = { navigation.popBackStack() },
+                onCancel = {
+                    model.discardDraft()
+                    navigation.popBackStack()
+                },
                 onMaterials = { navigation.navigate(MATERIALS) },
                 onPhoto = { navigation.navigate(CAMERA) },
                 onSave = { value ->
@@ -119,12 +135,13 @@ internal fun InventoryApp(model: InventoryViewModel = viewModel()) {
             )
         }
         composable(CAMERA) {
-            InventoryForm(title = "Camera", onBack = { navigation.popBackStack() }) {
-                androidx.compose.material3.Text("Camera capture is unavailable in this build.")
-                androidx.compose.material3.TextButton(onClick = { navigation.popBackStack() }) {
-                    androidx.compose.material3.Text("Cancel")
-                }
-            }
+            InventoryCamera(
+                onCancel = { navigation.popBackStack() },
+                onAccept = { path ->
+                    model.acceptDraftPhoto(path)
+                    navigation.popBackStack()
+                },
+            )
         }
     }
 }
