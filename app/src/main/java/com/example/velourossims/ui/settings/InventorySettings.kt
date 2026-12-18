@@ -1,4 +1,4 @@
-package com.example.velourossims.ui.inventory
+package com.example.velourossims.ui.settings
 
 import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.Column
@@ -18,6 +18,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 import com.example.velourossims.R
+import com.example.velourossims.ui.components.InventoryForm
 
 internal enum class InventoryTheme(@param:StringRes val label: Int) {
     SYSTEM(R.string.inventory_theme_system),

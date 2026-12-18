@@ -1,4 +1,4 @@
-package com.example.velourossims.data
+package com.example.velourossims.data.room
 
 import androidx.room.Dao
 import androidx.room.Insert

@@ -1,19 +1,16 @@
-package com.example.velourossims.data
+package com.example.velourossims.data.photos
 
 import android.content.Context
 import android.util.Log
 import androidx.room.withTransaction
-import androidx.work.CoroutineWorker
 import androidx.work.OneTimeWorkRequestBuilder
 import androidx.work.WorkManager
-import androidx.work.WorkerParameters
 import androidx.work.workDataOf
+import com.example.velourossims.data.InventoryPhotoCleanupWorker
+import com.example.velourossims.data.room.InventoryDatabase
 import java.io.File
-import java.io.IOException
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.withContext
 
-private const val PHOTO_PATH = "photoPath"
+internal const val PHOTO_PATH = "photoPath"
 
 internal fun inventoryPhotoDirectory(context: Context) = File(context.filesDir, "inventory-photos")
 
@@ -25,23 +22,6 @@ internal fun enqueuePhotoCleanup(context: Context, path: String) {
         WorkManager.getInstance(context).enqueue(request)
     } catch (failure: IllegalStateException) {
         Log.e("InventoryPhotoCleanup", "Could not enqueue cleanup for the saved photo", failure)
-    }
-}
-
-class InventoryPhotoCleanupWorker(context: Context, parameters: WorkerParameters) :
-    CoroutineWorker(context, parameters) {
-
-    override suspend fun doWork(): Result = withContext(Dispatchers.IO) {
-        val path = inputData.getString(PHOTO_PATH) ?: return@withContext Result.failure()
-        val database = InventoryDatabase.open(applicationContext)
-        try {
-            if (removeObsoletePhoto(applicationContext, database, path)) Result.success()
-            else Result.retry()
-        } catch (_: IOException) {
-            Result.retry()
-        } finally {
-            database.close()
-        }
     }
 }
 

@@ -1,4 +1,4 @@
-package com.example.velourossims.ui.inventory
+package com.example.velourossims.ui.camera
 
 import android.Manifest
 import android.content.pm.PackageManager
@@ -43,6 +43,9 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.compose.LocalLifecycleOwner
+import com.example.velourossims.ui.components.PiecePhoto
+import com.example.velourossims.ui.sensors.ObserveInventorySensor
+import com.example.velourossims.ui.sensors.isLowCameraLight
 import java.io.File
 import java.io.IOException
 

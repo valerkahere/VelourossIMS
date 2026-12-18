@@ -1,4 +1,4 @@
-package com.example.velourossims.ui.inventory
+package com.example.velourossims.ui.components
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column

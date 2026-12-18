@@ -4,8 +4,8 @@ import android.database.sqlite.SQLiteConstraintException
 import androidx.room.Room
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
-import com.example.velourossims.data.InventoryDatabase
-import com.example.velourossims.data.InventoryRepository
+import com.example.velourossims.data.room.InventoryDatabase
+import com.example.velourossims.data.room.InventoryRepository
 import java.util.UUID
 import kotlinx.coroutines.async
 import kotlinx.coroutines.channels.Channel

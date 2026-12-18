@@ -1,22 +1,24 @@
-package com.example.velourossims.ui.inventory
+package com.example.velourossims.ui.jewellery
 
 import android.app.Application
 import android.net.Uri
 import android.util.Log
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
-import com.example.velourossims.data.InventoryDatabase
-import com.example.velourossims.data.InventoryPhotoStorage
 import com.example.velourossims.data.InventoryPreferences
-import com.example.velourossims.data.InventoryRepository
-import com.example.velourossims.data.JewelleryWithMaterials
+import com.example.velourossims.data.photos.InventoryPhotoStorage
+import com.example.velourossims.data.room.InventoryDatabase
+import com.example.velourossims.data.room.InventoryRepository
+import com.example.velourossims.data.room.JewelleryWithMaterials
+import com.example.velourossims.ui.inventory.InventorySort
+import com.example.velourossims.ui.settings.InventoryTheme
 import java.io.IOException
-import kotlinx.coroutines.launch
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.launch
 
 internal data class JewelleryDraft(
     val id: Long? = null,

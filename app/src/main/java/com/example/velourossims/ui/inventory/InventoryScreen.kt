@@ -54,7 +54,8 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.example.velourossims.R
-import com.example.velourossims.data.loadInventoryPhoto
+import com.example.velourossims.data.photos.loadInventoryPhoto
+import com.example.velourossims.ui.components.rememberSavedPhoto
 import com.example.velourossims.ui.theme.BrandTagline
 import com.example.velourossims.ui.theme.PhotoPlaceholderBackground
 

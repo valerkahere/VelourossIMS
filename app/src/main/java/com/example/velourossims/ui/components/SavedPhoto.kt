@@ -1,4 +1,4 @@
-package com.example.velourossims.ui.inventory
+package com.example.velourossims.ui.components
 
 import android.graphics.Bitmap
 import androidx.compose.foundation.Image

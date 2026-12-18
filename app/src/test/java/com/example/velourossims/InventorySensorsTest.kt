@@ -1,7 +1,7 @@
 package com.example.velourossims
 
-import com.example.velourossims.ui.inventory.InventoryShakeDetector
-import com.example.velourossims.ui.inventory.isLowCameraLight
+import com.example.velourossims.ui.sensors.InventoryShakeDetector
+import com.example.velourossims.ui.sensors.isLowCameraLight
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test

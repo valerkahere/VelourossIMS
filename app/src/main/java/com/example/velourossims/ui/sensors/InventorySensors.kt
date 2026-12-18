@@ -1,4 +1,4 @@
-package com.example.velourossims.ui.inventory
+package com.example.velourossims.ui.sensors
 
 import android.hardware.Sensor
 import android.hardware.SensorEvent

@@ -1,4 +1,4 @@
-package com.example.velourossims.data
+package com.example.velourossims.data.photos
 
 import android.content.Context
 import android.graphics.Bitmap

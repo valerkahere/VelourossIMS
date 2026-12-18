@@ -9,10 +9,10 @@ import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.runtime.getValue
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
-import com.example.velourossims.ui.inventory.InventoryApp
 import com.example.velourossims.ui.inventory.InventorySample
-import com.example.velourossims.ui.inventory.InventoryTheme
-import com.example.velourossims.ui.inventory.InventoryViewModel
+import com.example.velourossims.ui.jewellery.InventoryViewModel
+import com.example.velourossims.ui.navigation.InventoryApp
+import com.example.velourossims.ui.settings.InventoryTheme
 import com.example.velourossims.ui.theme.VelourossIMSTheme
 
 class MainActivity : ComponentActivity() {

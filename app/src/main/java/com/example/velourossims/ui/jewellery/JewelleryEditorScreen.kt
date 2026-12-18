@@ -1,4 +1,4 @@
-package com.example.velourossims.ui.inventory
+package com.example.velourossims.ui.jewellery
 
 import android.graphics.Bitmap
 import android.net.Uri
@@ -33,7 +33,12 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
-import com.example.velourossims.data.MaterialRecord
+import com.example.velourossims.data.room.MaterialRecord
+import com.example.velourossims.ui.components.DiscardDialog
+import com.example.velourossims.ui.components.FormError
+import com.example.velourossims.ui.components.InventoryForm
+import com.example.velourossims.ui.components.PiecePhoto
+import com.example.velourossims.ui.components.StockField
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch

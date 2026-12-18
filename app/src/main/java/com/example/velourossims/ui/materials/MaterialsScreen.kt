@@ -1,4 +1,4 @@
-package com.example.velourossims.ui.inventory
+package com.example.velourossims.ui.materials
 
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
@@ -12,7 +12,8 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
-import com.example.velourossims.data.MaterialRecord
+import com.example.velourossims.data.room.MaterialRecord
+import com.example.velourossims.ui.components.InventoryForm
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch

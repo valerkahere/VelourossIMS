@@ -7,11 +7,11 @@ import androidx.work.OneTimeWorkRequestBuilder
 import androidx.work.WorkInfo
 import androidx.work.WorkManager
 import androidx.work.workDataOf
-import com.example.velourossims.data.InventoryDatabase
 import com.example.velourossims.data.InventoryPhotoCleanupWorker
-import com.example.velourossims.data.InventoryRepository
-import com.example.velourossims.data.inventoryPhotoDirectory
-import com.example.velourossims.data.removeObsoletePhoto
+import com.example.velourossims.data.photos.inventoryPhotoDirectory
+import com.example.velourossims.data.photos.removeObsoletePhoto
+import com.example.velourossims.data.room.InventoryDatabase
+import com.example.velourossims.data.room.InventoryRepository
 import java.io.File
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking

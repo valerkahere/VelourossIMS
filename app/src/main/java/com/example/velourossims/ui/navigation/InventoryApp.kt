@@ -1,9 +1,8 @@
-package com.example.velourossims.ui.inventory
+package com.example.velourossims.ui.navigation
 
 import android.hardware.Sensor
 import androidx.annotation.DrawableRes
 import androidx.annotation.StringRes
-import androidx.lifecycle.Lifecycle
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.NavigationBar
@@ -20,6 +19,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavType
@@ -28,6 +28,17 @@ import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
 import com.example.velourossims.R
+import com.example.velourossims.ui.camera.InventoryCamera
+import com.example.velourossims.ui.components.InventoryForm
+import com.example.velourossims.ui.inventory.InventoryPiece
+import com.example.velourossims.ui.inventory.InventoryScreen
+import com.example.velourossims.ui.jewellery.InventoryViewModel
+import com.example.velourossims.ui.jewellery.JewelleryDetails
+import com.example.velourossims.ui.jewellery.JewelleryEditor
+import com.example.velourossims.ui.materials.MaterialCatalogue
+import com.example.velourossims.ui.sensors.InventoryShakeDetector
+import com.example.velourossims.ui.sensors.ObserveInventorySensor
+import com.example.velourossims.ui.settings.InventorySettings
 
 private const val INVENTORY = "inventory"
 private const val DETAILS = "details"
